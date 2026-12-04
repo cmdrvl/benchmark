@@ -6,6 +6,8 @@
 
 **Gold-set scoring for extraction pipelines.**
 
+> **Try `benchmark` offline in your browser:** Walk through the interactive 4-step demo and copy-ready Claude Artifact prompt at **[cmdrvl.com/tools/benchmark/](https://cmdrvl.com/tools/benchmark/)** (zero uploads, works offline) · Browse all 15 interactive CLI demos at **[cmdrvl.com/tools/](https://cmdrvl.com/tools/)**.
+
 ## Install
 
 | What | Name |
@@ -642,6 +644,19 @@ If the README and the plan ever disagree, follow:
 3. this README
 
 For the full toolchain guide, see the [Agent Operator Guide](https://github.com/cmdrvl/.github/blob/main/profile/AGENT_PROMPT.md). Run `benchmark --describe` for this tool's machine-readable contract.
+
+---
+
+## Part of the CMD+RVL Open-Source Suite
+
+- **Interactive offline demo & Claude Artifact prompt: [cmdrvl.com/tools/benchmark/](https://cmdrvl.com/tools/benchmark/)**
+- **`assess`** ([demo](https://cmdrvl.com/tools/assess/) · [GitHub](https://github.com/cmdrvl/assess)) — classify an evidence bundle into `PROCEED`, `PROCEED_WITH_RISK`, `ESCALATE`, or `BLOCK`
+- **`verify`** ([demo](https://cmdrvl.com/tools/verify/) · [GitHub](https://github.com/cmdrvl/verify)) — evaluate declared constraints and ground quotes against pinned sources
+- **`decoding`** ([demo](https://cmdrvl.com/tools/decoding/) · [GitHub](https://github.com/cmdrvl/decoding)) — settle conflicting multi-source claims with source-ancestry deduplication
+- **`canon`** ([demo](https://cmdrvl.com/tools/canon/) · [GitHub](https://github.com/cmdrvl/canon)) — resolve messy identifiers and entities against versioned local registries
+- **`pack`** ([demo](https://cmdrvl.com/tools/pack/) · [GitHub](https://github.com/cmdrvl/pack)) — seal locks, reports, and profiles into an offline-verifiable evidence pack
+
+Browse all 15 interactive CLI demos at **[cmdrvl.com/tools/](https://cmdrvl.com/tools/)**, embed browser verification with **[`@cmdrvl/web`](https://github.com/cmdrvl/web)**, or inspect the full open-source suite at **[github.com/cmdrvl](https://github.com/cmdrvl)**.
 
 ---
 
