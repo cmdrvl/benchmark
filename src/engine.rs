@@ -1,22 +1,30 @@
+#[cfg(feature = "cli")]
 use std::{
     io::Read,
     path::{Path, PathBuf},
 };
 
+#[cfg(feature = "cli")]
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 use crate::{
-    assertions::{Assertion, AssertionSet},
-    candidate::LoadedCandidate,
+    assertions::Assertion,
     compare::{CompareAs, CompareError, compare_values},
-    key_check::{KeyCheckResult, ascii_trim},
-    lock_check::InputVerification,
-    report::{AssertionOutcome, BenchmarkReport, EvaluatedAssertion, RedactionMode, ReportContext},
+    portable::ascii_trim,
+    report::{AssertionOutcome, EvaluatedAssertion},
+};
+#[cfg(feature = "cli")]
+use crate::{
+    assertions::AssertionSet,
+    candidate::LoadedCandidate,
+    key_check::KeyCheckResult,
+    report::{BenchmarkReport, InputVerification, RedactionMode, ReportContext},
 };
 
 #[derive(Debug, Error)]
 pub enum EngineError {
+    #[cfg(feature = "cli")]
     #[error("failed to evaluate assertions against the loaded candidate: {source}")]
     Query {
         #[source]
@@ -34,6 +42,7 @@ pub enum EngineError {
         expected_components: usize,
         actual_components: usize,
     },
+    #[cfg(feature = "cli")]
     #[error("failed to read scoring input '{path}': {source}")]
     Io {
         path: PathBuf,
@@ -64,12 +73,13 @@ pub enum EngineError {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct ProjectionRow {
-    entity_exists: bool,
-    field_exists: bool,
-    actual: Option<String>,
+pub(crate) struct ProjectionRow {
+    pub entity_exists: bool,
+    pub field_exists: bool,
+    pub actual: Option<String>,
 }
 
+#[cfg(feature = "cli")]
 pub fn score_candidate(
     candidate: &LoadedCandidate,
     assertions_path: impl AsRef<Path>,
@@ -87,6 +97,7 @@ pub fn score_candidate(
     )
 }
 
+#[cfg(feature = "cli")]
 pub fn score_candidate_with_explicit(
     candidate: &LoadedCandidate,
     assertions_path: impl AsRef<Path>,
@@ -110,6 +121,7 @@ pub fn score_candidate_with_explicit(
     )
 }
 
+#[cfg(feature = "cli")]
 pub fn score_candidate_with_redaction(
     candidate: &LoadedCandidate,
     assertions_path: impl AsRef<Path>,
@@ -135,6 +147,7 @@ pub fn score_candidate_with_redaction(
     ))
 }
 
+#[cfg(feature = "cli")]
 pub fn evaluate_assertions(
     candidate: &LoadedCandidate,
     assertions: &AssertionSet,
@@ -154,6 +167,7 @@ pub fn evaluate_assertions(
     Ok(evaluated)
 }
 
+#[cfg(feature = "cli")]
 fn project_candidate_values(
     candidate: &LoadedCandidate,
     assertions: &AssertionSet,
@@ -216,6 +230,7 @@ fn project_candidate_values(
         .collect()
 }
 
+#[cfg(feature = "cli")]
 fn build_projection_query(
     candidate: &LoadedCandidate,
     assertions: &AssertionSet,
@@ -299,7 +314,7 @@ fn build_projection_query(
     ))
 }
 
-fn parse_entity_key(entity: &str, key_count: usize) -> Result<Vec<String>, EngineError> {
+pub(crate) fn parse_entity_key(entity: &str, key_count: usize) -> Result<Vec<String>, EngineError> {
     let values = if key_count == 1 {
         vec![ascii_trim(entity).to_owned()]
     } else if let Ok(values) = serde_json::from_str::<Vec<String>>(entity) {
@@ -326,7 +341,7 @@ fn parse_entity_key(entity: &str, key_count: usize) -> Result<Vec<String>, Engin
         .collect())
 }
 
-fn evaluate_assertion(
+pub(crate) fn evaluate_assertion(
     assertion: &Assertion,
     projection: ProjectionRow,
 ) -> Result<EvaluatedAssertion, EngineError> {
@@ -461,6 +476,7 @@ fn expected_value_error(assertion: &Assertion, source: CompareError) -> EngineEr
     }
 }
 
+#[cfg(feature = "cli")]
 fn hash_file(path: &Path) -> Result<String, EngineError> {
     let mut file = std::fs::File::open(path).map_err(|source| EngineError::Io {
         path: path.to_path_buf(),
@@ -483,19 +499,22 @@ fn hash_file(path: &Path) -> Result<String, EngineError> {
     Ok(format!("sha256:{:x}", hasher.finalize()))
 }
 
+#[cfg(feature = "cli")]
 fn sql_identifier(value: &str) -> String {
     format!("\"{}\"", value.replace('"', "\"\""))
 }
 
+#[cfg(feature = "cli")]
 fn sql_string_literal(value: &str) -> String {
     value.replace('\'', "''")
 }
 
+#[cfg(feature = "cli")]
 fn ascii_trim_sql(value: &str) -> String {
     format!("TRIM({value}, ' \t')")
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "cli"))]
 mod tests {
     use crate::{
         assertions::{Assertion, AssertionSet, Severity},

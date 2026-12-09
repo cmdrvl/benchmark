@@ -2,9 +2,15 @@ use cmdrvl_core::hash::{Algorithm, hash_bytes};
 use cmdrvl_core::redact::{Marker, Namespace, RedactionKey};
 use serde::{Deserialize, Serialize};
 
-use crate::{
-    REPORT_VERSION, TOOL, assertions::Severity, compare::CompareAs, lock_check::InputVerification,
-};
+use crate::{REPORT_VERSION, TOOL, assertions::Severity, compare::CompareAs};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InputVerification {
+    pub lockfiles: Vec<std::path::PathBuf>,
+    pub matched_lockfile: std::path::PathBuf,
+    pub verified_member: String,
+    pub candidate_hash: String,
+}
 
 /// Redaction mode for one benchmark report.
 pub enum RedactionMode {

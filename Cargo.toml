@@ -1,6 +1,6 @@
 [package]
 name = "benchmark"
-version = "0.5.1"
+version = "0.6.0"
 edition = "2024"
 authors = ["CMD+RVL <engineering@cmdrvl.com>"]
 description = "Gold-set scoring for row-oriented extraction pipelines"
@@ -13,18 +13,20 @@ categories = ["command-line-utilities"]
 [[bin]]
 name = "benchmark"
 path = "src/main.rs"
+required-features = ["cli"]
 
 [features]
-default = ["bundled"]
-bundled = ["duckdb/json", "duckdb/parquet"]
+default = ["cli", "bundled"]
+cli = ["dep:clap", "dep:duckdb", "dep:cmdrvl-tabular", "dep:gag", "dep:tempfile"]
+bundled = ["cli", "duckdb/json", "duckdb/parquet"]
 
 [dependencies]
 bigdecimal = "=0.4.11"
-clap = { version = "4", features = ["derive"] }
-duckdb = "1.4.4"
-cmdrvl-tabular = { git = "https://github.com/cmdrvl/tabular", rev = "f461f34d221cbce098857706afe51adbee0872f4", default-features = false }
+clap = { version = "4", features = ["derive"], optional = true }
+duckdb = { version = "1.4.4", optional = true }
+cmdrvl-tabular = { git = "https://github.com/cmdrvl/tabular", rev = "f461f34d221cbce098857706afe51adbee0872f4", default-features = false, optional = true }
 csv = "1.4"
-gag = "1.0.0"
+gag = { version = "1.0.0", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["arbitrary_precision", "raw_value"] }
 blake3 = "1"
@@ -32,7 +34,7 @@ blake3 = "1"
 # `float-roundtrip` does not turn on serde_json/float_roundtrip next to `arbitrary_precision`.
 cmdrvl-core = { git = "https://github.com/cmdrvl/core", rev = "9cdf14a55f33fd8f426cbeb54fca478885239e7c", default-features = false }
 sha2 = "0.10"
-tempfile = "3"
+tempfile = { version = "3", optional = true }
 thiserror = "2"
 
 [profile.release]
@@ -43,5 +45,6 @@ panic = "abort"
 strip = true
 
 [dev-dependencies]
+tempfile = "3"
 jsonschema = { version = "0.30", default-features = false }
 spine-rules = { git = "https://github.com/cmdrvl/spine-rules", rev = "f96638f7c65597d658182253350f1320002976e3", version = "=0.3.1" }

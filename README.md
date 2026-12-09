@@ -62,9 +62,18 @@ cargo test
 ```
 
 Default builds retain bundled DuckDB JSON/Parquet support. For an existing
-compatible DuckDB library, `--no-default-features` enables the dependency's
+compatible DuckDB library, `--no-default-features --features cli` enables the dependency's
 standard linked-library mode (`DUCKDB_LIB_DIR`, `DUCKDB_STATIC`); the supplied
-library must provide the required extensions. This does not change comparisons.
+library must provide the required extensions.
+
+### Score input buffers in Rust
+
+With default features disabled, the library builds for `wasm32-unknown-unknown`.
+Call `benchmark_score_bytes(gold, candidate, &options)` with JSONL gold
+assertions and a CSV or JSONL candidate. Pass the candidate format, input
+labels, and key columns through `BenchmarkBytesOptions`. The function returns
+a `BenchmarkReport` or a typed refusal. Filesystem lock verification requires
+the CLI.
 
 If you are here to build or verify the tool, start with the plan, the Beads graph, and the local fixture corpus.
 

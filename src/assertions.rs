@@ -66,6 +66,10 @@ impl AssertionSet {
             source,
         })?;
         let reader = BufReader::new(file);
+        Self::from_reader(reader, path)
+    }
+
+    pub(crate) fn from_reader(reader: impl BufRead, path: PathBuf) -> Result<Self, AssertionError> {
         let mut assertions = Vec::new();
 
         for (index, line_result) in reader.lines().enumerate() {

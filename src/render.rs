@@ -244,9 +244,10 @@ mod tests {
     use crate::{
         assertions::Severity,
         compare::CompareAs,
-        lock_check::InputVerification,
         render::{RenderMode, render_report},
-        report::{AssertionOutcome, BenchmarkReport, EvaluatedAssertion, ReportContext},
+        report::{
+            AssertionOutcome, BenchmarkReport, EvaluatedAssertion, InputVerification, ReportContext,
+        },
     };
 
     fn sample_report() -> BenchmarkReport {

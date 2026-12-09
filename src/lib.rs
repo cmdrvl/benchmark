@@ -1,6 +1,8 @@
 #![forbid(unsafe_code)]
 
-use std::{collections::HashSet, fs, path::PathBuf};
+use std::collections::HashSet;
+#[cfg(feature = "cli")]
+use std::{fs, path::PathBuf};
 
 pub const TOOL: &str = "benchmark";
 pub const REPORT_VERSION: &str = "benchmark.v0";
@@ -19,18 +21,29 @@ pub fn describe_output() -> String {
 }
 
 pub mod assertions;
+#[cfg(feature = "cli")]
 pub mod candidate;
+#[cfg(feature = "cli")]
 pub mod cli;
 pub mod compare;
+#[cfg(feature = "cli")]
 pub mod doctor;
 pub mod engine;
+#[cfg(feature = "cli")]
 pub mod key_check;
+#[cfg(feature = "cli")]
 pub mod lock_check;
+#[cfg(feature = "cli")]
 pub mod paths;
+pub mod portable;
 pub mod refusal;
 pub mod render;
 pub mod report;
+#[cfg(feature = "cli")]
 pub mod witness;
+pub use portable::{
+    BenchmarkBytesOptions, CandidateBytesFormat, PortableError, benchmark_score_bytes,
+};
 
 /// JSON Schema for `benchmark.v0` stdout (score report or refusal envelope).
 pub const SCHEMA_JSON: &str = include_str!("../benchmark.schema.json");
@@ -38,19 +51,22 @@ pub const SCHEMA_JSON: &str = include_str!("../benchmark.schema.json");
 /// JSON Schema for one gold assertion JSONL record.
 pub const INPUT_SCHEMA_JSON: &str = assertions::INPUT_SCHEMA_JSON;
 
-use assertions::AssertionError;
-use candidate::{CandidateError, LoadedCandidate};
-use clap::CommandFactory;
-use cli::{BenchmarkCommand, Cli, Command, DoctorArgs, DoctorCommand, RobotDocsCommand};
-use cmdrvl_core::redact::RedactionKey;
-use engine::EngineError;
-use key_check::KeyCheckError;
-use lock_check::{LockCheckError, verify_candidate};
-use refusal::RefusalEnvelope;
-use report::RedactionMode;
-use serde::Deserialize;
-use serde_json::{Value, json};
-use thiserror::Error;
+#[cfg(feature = "cli")]
+use {
+    assertions::AssertionError,
+    candidate::{CandidateError, LoadedCandidate},
+    clap::CommandFactory,
+    cli::{BenchmarkCommand, Cli, Command, DoctorArgs, DoctorCommand, RobotDocsCommand},
+    cmdrvl_core::redact::RedactionKey,
+    engine::EngineError,
+    key_check::KeyCheckError,
+    lock_check::{LockCheckError, verify_candidate},
+    refusal::RefusalEnvelope,
+    report::RedactionMode,
+    serde::Deserialize,
+    serde_json::{Value, json},
+    thiserror::Error,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
@@ -88,6 +104,7 @@ impl Execution {
     }
 }
 
+#[cfg(feature = "cli")]
 pub fn execute(mut cli: Cli) -> Result<Execution, Box<dyn std::error::Error>> {
     if cli.input_schema {
         if cli.describe
@@ -205,6 +222,7 @@ pub fn execute(mut cli: Cli) -> Result<Execution, Box<dyn std::error::Error>> {
     }
 }
 
+#[cfg(feature = "cli")]
 fn has_scoring_args(cli: &Cli) -> bool {
     cli.candidate.is_some()
         || cli.assertions.is_some()
@@ -216,6 +234,7 @@ fn has_scoring_args(cli: &Cli) -> bool {
         || cli.render.is_some()
 }
 
+#[cfg(feature = "cli")]
 fn long_help() -> String {
     let mut command = Cli::command();
     let mut help = command.render_long_help().to_string();
@@ -225,6 +244,7 @@ fn long_help() -> String {
     help
 }
 
+#[cfg(feature = "cli")]
 fn execute_command(
     command: &BenchmarkCommand,
 ) -> Result<report::BenchmarkReport, Box<RefusalEnvelope>> {
@@ -259,6 +279,7 @@ fn execute_command(
     .map_err(|error| Box::new(refusal_from_engine_error(command, &error)))
 }
 
+#[cfg(feature = "cli")]
 fn resolve_redaction_mode(
     command: &BenchmarkCommand,
 ) -> Result<RedactionMode, Box<RefusalEnvelope>> {
@@ -307,6 +328,7 @@ impl From<report::ReportOutcome> for Outcome {
     }
 }
 
+#[cfg(feature = "cli")]
 fn refusal_from_assertion_error(
     command: &BenchmarkCommand,
     error: &AssertionError,
@@ -331,6 +353,7 @@ fn refusal_from_assertion_error(
     refusal_from_parts(command, error.refusal_code(), error.to_string(), detail)
 }
 
+#[cfg(feature = "cli")]
 fn refusal_from_candidate_error(
     command: &BenchmarkCommand,
     error: &CandidateError,
@@ -374,6 +397,7 @@ fn refusal_from_candidate_error(
     RefusalEnvelope::new(code, error.to_string(), detail, Some(next))
 }
 
+#[cfg(feature = "cli")]
 fn refusal_from_key_check_error(
     command: &BenchmarkCommand,
     error: &KeyCheckError,
@@ -386,6 +410,7 @@ fn refusal_from_key_check_error(
     )
 }
 
+#[cfg(feature = "cli")]
 fn refusal_from_lock_error(command: &BenchmarkCommand, error: &LockCheckError) -> RefusalEnvelope {
     let detail = match error {
         LockCheckError::Io { path, .. } | LockCheckError::Parse { path, .. } => {
@@ -431,6 +456,7 @@ fn refusal_from_lock_error(command: &BenchmarkCommand, error: &LockCheckError) -
     refusal_from_parts(command, error.refusal_code(), error.to_string(), detail)
 }
 
+#[cfg(feature = "cli")]
 fn refusal_from_engine_error(command: &BenchmarkCommand, error: &EngineError) -> RefusalEnvelope {
     let (code, detail) = match error {
         EngineError::InvalidExpectedValue {
@@ -490,6 +516,7 @@ fn refusal_from_engine_error(command: &BenchmarkCommand, error: &EngineError) ->
     refusal_from_parts(command, code, error.to_string(), detail)
 }
 
+#[cfg(feature = "cli")]
 fn refusal_from_parts(
     command: &BenchmarkCommand,
     code: &str,
@@ -499,6 +526,7 @@ fn refusal_from_parts(
     RefusalEnvelope::new(code, message, detail, Some(next_command(command)))
 }
 
+#[cfg(feature = "cli")]
 fn next_command(command: &BenchmarkCommand) -> String {
     let mut parts = vec![
         "benchmark".to_owned(),
@@ -534,6 +562,7 @@ fn next_command(command: &BenchmarkCommand) -> String {
 }
 
 #[derive(Debug, Error)]
+#[cfg(feature = "cli")]
 enum ProfileError {
     #[error("failed to read profile '{path}': {source}")]
     Io {
@@ -552,11 +581,13 @@ enum ProfileError {
 }
 
 #[derive(Debug, Deserialize)]
+#[cfg(feature = "cli")]
 struct ProfileFile {
     key: Option<Vec<String>>,
     key_columns: Option<Vec<String>>,
 }
 
+#[cfg(feature = "cli")]
 fn resolve_key_columns(command: &BenchmarkCommand) -> Result<Vec<String>, ProfileError> {
     if command.profile.is_some() && !command.key.is_empty() {
         return Err(ProfileError::Invalid {
@@ -612,7 +643,7 @@ fn resolve_key_columns(command: &BenchmarkCommand) -> Result<Vec<String>, Profil
     })
 }
 
-fn normalize_key_columns(columns: Vec<String>) -> Result<Vec<String>, String> {
+pub(crate) fn normalize_key_columns(columns: Vec<String>) -> Result<Vec<String>, String> {
     let mut normalized = Vec::with_capacity(columns.len());
     let mut seen = HashSet::with_capacity(columns.len());
     for column in columns {
@@ -631,6 +662,7 @@ fn normalize_key_columns(columns: Vec<String>) -> Result<Vec<String>, String> {
     Ok(normalized)
 }
 
+#[cfg(feature = "cli")]
 fn refusal_from_profile_error(command: &BenchmarkCommand, error: &ProfileError) -> RefusalEnvelope {
     let detail = match error {
         ProfileError::Io { path, .. } | ProfileError::Parse { path, .. } => {
@@ -644,10 +676,12 @@ fn refusal_from_profile_error(command: &BenchmarkCommand, error: &ProfileError) 
     refusal_from_parts(command, E_PROFILE_INVALID, error.to_string(), detail)
 }
 
+#[cfg(feature = "cli")]
 fn shell_quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\"'\"'"))
 }
 
+#[cfg(feature = "cli")]
 fn paths_json(paths: &[std::path::PathBuf]) -> Value {
     Value::Array(
         paths
@@ -657,7 +691,7 @@ fn paths_json(paths: &[std::path::PathBuf]) -> Value {
     )
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "cli"))]
 mod tests {
     use std::path::PathBuf;
 

@@ -285,10 +285,6 @@ fn sql_identifier(value: &str) -> String {
 
 const ASCII_TRIM_CHARS: &str = " \t";
 
-pub(crate) fn ascii_trim(value: &str) -> &str {
-    value.trim_matches([' ', '\t'])
-}
-
 fn ascii_trim_sql(value: &str) -> String {
     format!("TRIM({value}, '{}')", sql_string_literal(ASCII_TRIM_CHARS))
 }

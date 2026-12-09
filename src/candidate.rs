@@ -1,17 +1,12 @@
 use std::{
-    collections::{BTreeMap, BTreeSet},
     ffi::OsStr,
     fs, io,
     path::{Path, PathBuf},
 };
 
+use crate::portable::scalar_json_relation;
 use cmdrvl_tabular::{OpenOptions, RefusalCode as TabularRefusalCode, SheetSel, open};
 use duckdb::Connection;
-use serde::{
-    Deserialize, Deserializer,
-    de::{self, MapAccess, Visitor},
-};
-use serde_json::value::RawValue;
 use tempfile::NamedTempFile;
 use thiserror::Error;
 
@@ -289,44 +284,6 @@ fn render_xlsx_as_csv(path: &Path, sheet: Option<&str>) -> Result<NamedTempFile,
     Ok(file)
 }
 
-struct ScalarRow(BTreeMap<String, Option<String>>);
-
-impl<'de> Deserialize<'de> for ScalarRow {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        struct RowVisitor;
-        impl<'de> Visitor<'de> for RowVisitor {
-            type Value = ScalarRow;
-            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                formatter.write_str("one object with unique scalar fields")
-            }
-            fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<ScalarRow, M::Error> {
-                let mut fields = BTreeMap::new();
-                while let Some(key) = map.next_key::<String>()? {
-                    if fields.contains_key(&key) {
-                        return Err(de::Error::custom(format!("duplicate JSON field: {key}")));
-                    }
-                    let raw = map.next_value::<Box<RawValue>>()?;
-                    let value = match raw.get() {
-                        "null" => None,
-                        text if text.starts_with('"') => {
-                            Some(serde_json::from_str::<String>(text).map_err(de::Error::custom)?)
-                        }
-                        text if text.starts_with('{') || text.starts_with('[') => {
-                            return Err(de::Error::custom("nested JSON fields are unsupported"));
-                        }
-                        // RawValue retains each numeric lexeme, including digits
-                        // beyond f64/DECIMAL widths and exponent/trailing-zero text.
-                        text => Some(text.to_owned()),
-                    };
-                    fields.insert(key, value);
-                }
-                Ok(ScalarRow(fields))
-            }
-        }
-        deserializer.deserialize_map(RowVisitor)
-    }
-}
-
 fn load_scalar_json(
     connection: &Connection,
     source: &CandidateSource,
@@ -339,37 +296,9 @@ fn load_scalar_json(
         path: source.path.clone(),
         detail: error,
     };
-    let tokens: Vec<Box<RawValue>> = if source.format == CandidateFormat::Jsonl {
-        raw.split(|byte| *byte == b'\n')
-            .filter(|line| !line.iter().all(u8::is_ascii_whitespace))
-            .map(serde_json::from_slice)
-            .collect::<Result<_, _>>()
-            .map_err(|error| shape_error(error.to_string()))?
-    } else {
-        let document: Box<RawValue> =
-            serde_json::from_slice(&raw).map_err(|error| shape_error(error.to_string()))?;
-        if document.get().starts_with('[') {
-            serde_json::from_str(document.get()).map_err(|error| shape_error(error.to_string()))?
-        } else {
-            vec![document]
-        }
-    };
-    let rows = tokens
-        .iter()
-        .map(|token| serde_json::from_str::<ScalarRow>(token.get()))
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|error| shape_error(error.to_string()))?;
-    let columns: Vec<_> = rows
-        .iter()
-        .flat_map(|row| row.0.keys().cloned())
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect();
-    if columns.is_empty() {
-        return Err(shape_error(
-            "JSON candidate has no scalar columns".to_owned(),
-        ));
-    }
+    let relation =
+        scalar_json_relation(&raw, source.format == CandidateFormat::Jsonl).map_err(shape_error)?;
+    let columns: Vec<_> = relation.columns.into_iter().collect();
     let schema = columns
         .iter()
         .map(|name| format!("\"{}\" VARCHAR", name.replace('"', "\"\"")))
@@ -378,7 +307,7 @@ fn load_scalar_json(
     let populate = || -> duckdb::Result<()> {
         connection.execute_batch(&format!("CREATE TEMP TABLE {RELATION_NAME} ({schema});"))?;
         let mut appender = connection.appender(RELATION_NAME)?;
-        for row in &rows {
+        for row in &relation.rows {
             appender.append_row(duckdb::appender_params_from_iter(
                 columns
                     .iter()

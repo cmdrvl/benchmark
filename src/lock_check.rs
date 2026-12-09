@@ -8,7 +8,7 @@ use cmdrvl_core::{
     hash::Algorithm,
     lock_matching::{Member, SelectError, Verdict, select},
 };
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
@@ -17,13 +17,7 @@ pub const E_INPUT_NOT_LOCKED: &str = "E_INPUT_NOT_LOCKED";
 pub const E_INPUT_DRIFT: &str = "E_INPUT_DRIFT";
 pub const E_UNSUPPORTED_HASH_ALGORITHM: &str = "E_UNSUPPORTED_HASH_ALGORITHM";
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct InputVerification {
-    pub lockfiles: Vec<PathBuf>,
-    pub matched_lockfile: PathBuf,
-    pub verified_member: String,
-    pub candidate_hash: String,
-}
+pub use crate::report::InputVerification;
 
 pub fn verify_candidate(
     candidate_path: impl AsRef<Path>,
